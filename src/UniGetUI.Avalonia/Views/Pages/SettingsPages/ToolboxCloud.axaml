@@ -13,9 +13,9 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
         <StackPanel Orientation="Vertical">
 
-            <settings:TranslatedTextBlock Text="KJLLin Toolbox cloud"
-                                          FontSize="16"
-                                          FontWeight="SemiBold"
+            <!-- The page title already names the page, so this line only says what it does. -->
+            <settings:TranslatedTextBlock Text="Pull the latest catalogue, sections and owner apps from the cloud"
+                                          FontSize="13"
                                           Margin="44,32,4,8"
                                           automation:AutomationProperties.HeadingLevel="2"/>
 

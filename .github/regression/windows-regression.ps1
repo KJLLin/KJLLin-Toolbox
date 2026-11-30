@@ -64,7 +64,43 @@ function Get-ClientRect {
     return $rect
 }
 
+# The first-run welcome toast sits over the bottom-right corner of every page and covers a
+# row of the table. Click its close glyph once it is on screen; nothing happens without it.
+function Dismiss-Notice {
+    $live = Get-Client
+    $rect = Get-ClientRect
+    if (-not $live -or -not $rect) { return $false }
+
+    $targetX = [int]($rect.Right - 38)
+    $targetY = [int]($rect.Bottom - 88)
+    try {
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+        $win = [System.Windows.Automation.AutomationElement]::FromHandle($live.MainWindowHandle)
+        $cond = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::NameProperty, "欢迎使用 KJLLin Toolbox")
+        $match = $null
+        foreach ($element in $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)) {
+            if ($element.Current.IsOffscreen) { continue }
+            $match = $element
+            break
+        }
+        if (-not $match) { return $false }
+        $box = $match.Current.BoundingRectangle
+        if ($box.Width -gt 250 -and $box.Height -gt 40) {
+            $targetX = [int]($box.Right - 12)
+            $targetY = [int]($box.Top + 14)
+        }
+    } catch {
+        return $false
+    }
+    [Win]::Click($targetX, $targetY)
+    Start-Sleep -Milliseconds 500
+    Write-Output "NOTICE-CLOSED $targetX,$targetY"
+    return $true
+}
+
 function Save-Shot([string]$name) {
+    Dismiss-Notice | Out-Null
     $rect = Get-ClientRect
     if (-not $rect) {
         Write-Output "SHOT-SKIP $name (window gone)"
