@@ -87,13 +87,21 @@ function Move-Away {
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($screen.Right - 4), ($screen.Bottom - 4)
 }
 
-# The list pages open their filter flyout over the first columns, which hides part of the
-# table in the shot. Escape closes it without changing the selection.
+# The list pages keep their filter pane open, and it covers the first columns of the
+# table in the shot. Escape does nothing here, so flip the toolbar toggle instead.
+function Test-FilterPaneOpen {
+    $live = Get-Client
+    if (-not $live -or $live.MainWindowHandle -eq 0) { return $false }
+    return ($null -ne (Find-VisibleElement $live.MainWindowHandle "搜索选项"))
+}
+
 function Collapse-Flyouts {
-    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-    Start-Sleep -Milliseconds 250
-    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
-    Start-Sleep -Milliseconds 250
+    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+        if (-not (Test-FilterPaneOpen)) { return }
+        Click-Rel 140 140
+        Start-Sleep -Milliseconds 600
+    }
+    if (Test-FilterPaneOpen) { Write-Host "FILTER-PANE still open" }
 }
 
 function Click-Rel($x, $y, [switch]$Double) {

@@ -76,6 +76,13 @@ jobs:
           }
           if ($found) { "installed: $($found.Name)" } else { "no KJLLin.HPCL package directory after 180s" }
 
+          # The package directory lands first; the client writes the Start Menu shortcut a
+          # moment later. Give it a window instead of killing the process right away.
+          $lnk = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\HPCL.lnk"
+          $shortcutDeadline = (Get-Date).AddSeconds(90)
+          while (-not (Test-Path $lnk) -and (Get-Date) -lt $shortcutDeadline) { Start-Sleep -Seconds 3 }
+          if (Test-Path $lnk) { "shortcut: $lnk" } else { "no start menu shortcut after 90s" }
+
           Get-Process UniGetUI -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
       - name: Assert the regression markers
