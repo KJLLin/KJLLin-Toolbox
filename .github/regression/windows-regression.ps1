@@ -134,12 +134,27 @@ function Find-VisibleElement([IntPtr]$handle, [string]$name) {
         $cond = New-Object System.Windows.Automation.PropertyCondition(
             [System.Windows.Automation.AutomationElement]::NameProperty, $name)
         $elements = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+
+        # A card publishes its caption on the wrapper, the border and the inner button alike.
+        # Prefer the match that can actually be invoked, so the click lands on the button and
+        # not on the caption beside it.
+        $firstVisible = $null
         foreach ($element in $elements) {
             $rect = $element.Current.BoundingRectangle
-            if (-not $element.Current.IsOffscreen -and $rect.Width -gt 1 -and $rect.Height -gt 1) {
+            if ($element.Current.IsOffscreen -or $rect.Width -lt 1 -or $rect.Height -lt 1) {
+                continue
+            }
+            if ($null -eq $firstVisible) {
+                $firstVisible = $element
+            }
+            try {
+                $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern) | Out-Null
                 return $element
+            } catch {
+                # this match has no Invoke pattern; keep looking for one that does
             }
         }
+        return $firstVisible
     } catch {
         Write-Host "UIA-SEARCH-FAIL $name $($_.Exception.Message)"
     }
@@ -319,9 +334,13 @@ Save-Shot "11-settings-cloud-config"
 
 $manualRefresh = $false
 if ($cloudPageReady) {
-    $manualRefresh = Invoke-ByName $handle "Update the cloud configuration now"
-    if ($manualRefresh) { $manualRefresh = Wait-ForLog "cloud refresh manual result" 60 }
+    # The first press can be swallowed by the page transition, so the button gets one more try.
+    for ($attempt = 0; $attempt -lt 2 -and -not $manualRefresh; $attempt++) {
+        Invoke-ByName $handle "Update the cloud configuration now" | Out-Null
+        $manualRefresh = Wait-ForLog "cloud refresh manual result" 45
+    }
 }
+Write-Output "MANUAL-REFRESH $manualRefresh"
 Start-Sleep -Seconds 2
 Move-Away
 Save-Shot "12-settings-cloud-refresh"
