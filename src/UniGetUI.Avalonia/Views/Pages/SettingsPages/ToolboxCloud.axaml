@@ -19,48 +19,21 @@
                                           Margin="44,32,4,8"
                                           automation:AutomationProperties.HeadingLevel="2"/>
 
-            <settings:SettingsCard CornerRadius="8">
-                <settings:SettingsCard.Description>
-                    <ItemsControl ItemsSource="{Binding InfoLines}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <TextBlock Text="{Binding}" FontSize="14" TextWrapping="Wrap"/>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </settings:SettingsCard.Description>
-            </settings:SettingsCard>
-
-            <Border Height="16"/>
-
-            <!-- Manual refresh: the whole point of this page -->
+            <!-- The page is the action itself: one card, one button. -->
             <settings:ButtonCard x:Name="RefreshCloudConfigCard"
-                                 CornerRadius="8,8,0,0"
+                                 CornerRadius="8"
                                  Text="{t:Translate Update the cloud configuration now}"
-                                 Description="{Binding LastSyncLabel}"
                                  ButtonText="{t:Translate Update now}"
                                  IsEnabled="{Binding !IsBusy}"
                                  Command="{Binding RefreshNowCommand}"
                                  CommandParameter="{Binding $self}"/>
 
-            <!-- What the client currently holds, plus the outcome of the last click -->
-            <Border BorderBrush="{DynamicResource AppBorderBrush}"
-                    BorderThickness="1,0,1,1"
-                    CornerRadius="0,0,8,8"
-                    Padding="16,12">
-                <StackPanel Orientation="Vertical" Spacing="6">
-                    <TextBlock Text="{Binding CatalogueLabel}" FontSize="14" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding StatusLabel}" FontSize="14" TextWrapping="Wrap"/>
-                    <TextBlock Text="{Binding CachePathLabel}"
-                               FontSize="12"
-                               TextWrapping="Wrap"
-                               Opacity="0.7"/>
-                    <TextBlock Text="{Binding MirrorsLabel}"
-                               FontSize="12"
-                               TextWrapping="Wrap"
-                               Opacity="0.7"/>
-                </StackPanel>
-            </Border>
+            <!-- Outcome of the last click, hidden until there is something to report -->
+            <TextBlock Text="{Binding StatusLabel}"
+                       IsVisible="{Binding IsStatusVisible}"
+                       FontSize="14"
+                       TextWrapping="Wrap"
+                       Margin="44,10,4,0"/>
 
         </StackPanel>
     </ScrollViewer>

@@ -26,7 +26,7 @@
                 CornerRadius="8"
                 Icon="Update"
                 Text="{t:Translate Text='KJLLin Toolbox cloud configuration'}"
-                UnderText="{t:Translate Text='Where the catalogue, sections and owner apps come from, and a button to pull the latest copy right now'}"
+                UnderText="{t:Translate Text='Pull the latest catalogue, sections and owner apps from the cloud'}"
                 Command="{Binding NavigateToToolboxCloudCommand}"/>
 
             <Border Height="16"/>

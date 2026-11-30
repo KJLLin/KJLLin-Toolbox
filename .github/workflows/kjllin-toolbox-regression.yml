@@ -106,6 +106,9 @@ jobs:
           Check "notice" ($log -match "\[TOOLBOX\] notice id=welcome-v1") "cloud banner raised"
           Check "cli-helper" (-not ($log -match "Native WinGet helper \(COM Api\)")) "winget runs through the CLI helper"
 
+          # shots are documentation, so they must show the Chinese UI
+          Check "locale-zh" ($log -match "Loaded language locale: zh_CN") "client ran in Simplified Chinese"
+
           # cloud configuration page
           Check "cloud-refresh-requested" ($log -match "cloud refresh manual requested") "the settings button asked for a refresh"
           Check "cloud-refresh-result" ($log -match "cloud refresh manual result ok=True") "a source answered the manual refresh"

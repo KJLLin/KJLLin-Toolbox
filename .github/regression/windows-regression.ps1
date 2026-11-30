@@ -237,6 +237,15 @@ function Wait-ForLog([string]$pattern, [int]$seconds) {
 
 # --- run ------------------------------------------------------------------------
 
+# Screenshots are deliverable documentation, so the run has to happen on the Chinese UI.
+# The language is a plain settings file that the client reads at startup; writing it here
+# keeps the shots stable regardless of the runner's own locale.
+$configurationDirectory = Join-Path $env:LOCALAPPDATA "UniGetUI\Configuration"
+New-Item -ItemType Directory -Path $configurationDirectory -Force | Out-Null
+[System.IO.File]::WriteAllText(
+    (Join-Path $configurationDirectory "PreferredLanguage"), "zh_CN")
+Write-Output "LOCALE-SET zh_CN"
+
 $proc = Start-Process -FilePath $Exe -PassThru
 Write-Output "CLIENT-PID $($proc.Id)"
 
@@ -259,6 +268,12 @@ Write-Host "LOG-FILES $($probe.Count): $($probe | Select-Object -First 3 -Expand
 [Win]::ShowWindow($handle, 9) | Out-Null   # SW_RESTORE: SW_SHOWMAXIMIZED kills the capture
 [Win]::SetForegroundWindow($handle) | Out-Null
 Start-Sleep -Seconds 3
+
+# Everything below is captured as documentation, so an English UI would make the whole run
+# useless. The client logs the locale it loaded; refuse to continue on anything but zh_CN.
+$localeReady = Wait-ForLog "Loaded language locale: zh_CN" 60
+Write-Output "LOCALE-READY $localeReady"
+if (-not $localeReady) { throw "the client did not load the Chinese UI" }
 
 # 1. first paint. Browsing asks winget once per curated id, so this is the slow one.
 $firstLoad = Wait-ForLog "\[TOOLBOX\] catalogue curated=" 150
@@ -313,9 +328,9 @@ Save-Shot "09-own-app-details"
 # considered open once one of its tiles is actually on screen.
 $settingsReady = $false
 for ($attempt = 0; $attempt -lt 3 -and -not $settingsReady; $attempt++) {
-    Invoke-ByName $handle "Settings" | Out-Null
+    Invoke-ByName $handle "设置" | Out-Null
     Start-Sleep -Seconds 3
-    $settingsReady = $null -ne (Find-VisibleElement $handle "General preferences")
+    $settingsReady = $null -ne (Find-VisibleElement $handle "通用首选项")
 }
 Write-Output "SETTINGS-READY $settingsReady"
 Move-Away
@@ -324,9 +339,9 @@ Save-Shot "10-settings-home"
 # 9. the cloud configuration page and the manual refresh button it exists for
 $cloudPageReady = $false
 for ($attempt = 0; $attempt -lt 3 -and -not $cloudPageReady; $attempt++) {
-    Invoke-ByName $handle "KJLLin Toolbox cloud configuration" | Out-Null
+    Invoke-ByName $handle "KJLLin Toolbox 云端配置" | Out-Null
     Start-Sleep -Seconds 3
-    $cloudPageReady = $null -ne (Find-VisibleElement $handle "Update the cloud configuration now")
+    $cloudPageReady = $null -ne (Find-VisibleElement $handle "立即更新云端配置")
 }
 Write-Output "CLOUD-PAGE-READY $cloudPageReady"
 Move-Away
@@ -336,7 +351,7 @@ $manualRefresh = $false
 if ($cloudPageReady) {
     # The first press can be swallowed by the page transition, so the button gets one more try.
     for ($attempt = 0; $attempt -lt 2 -and -not $manualRefresh; $attempt++) {
-        Invoke-ByName $handle "Update the cloud configuration now" | Out-Null
+        Invoke-ByName $handle "立即更新云端配置" | Out-Null
         $manualRefresh = Wait-ForLog "cloud refresh manual result" 45
     }
 }
@@ -346,22 +361,22 @@ Move-Away
 Save-Shot "12-settings-cloud-refresh"
 
 # 10. the remaining package list pages, one shot each
-Invoke-ByName $handle "Software Updates" | Out-Null
+Invoke-ByName $handle "软件更新" | Out-Null
 Start-Sleep -Seconds 10
 Move-Away
 Save-Shot "13-page-updates"
 
-Invoke-ByName $handle "Installed Packages" | Out-Null
+Invoke-ByName $handle "已安装软件包" | Out-Null
 Start-Sleep -Seconds 10
 Move-Away
 Save-Shot "14-page-installed"
 
-Invoke-ByName $handle "Package Bundles" | Out-Null
+Invoke-ByName $handle "软件包合集" | Out-Null
 Start-Sleep -Seconds 3
 Move-Away
 Save-Shot "15-page-bundles"
 
-Invoke-ByName $handle "Discover Packages" | Out-Null
+Invoke-ByName $handle "发现软件包" | Out-Null
 Start-Sleep -Seconds 4
 
 if (-not $manualRefresh) { throw "the manual cloud refresh never reported a result" }

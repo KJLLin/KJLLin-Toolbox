@@ -2678,5 +2678,13 @@
   "{0} was not updated to {1}: a newer version is already installed. Reload the updates list.": "{0} 未更新到 {1}：已安装更新的版本。请重新加载更新列表。",
   "{0} was not updated: major updates are skipped for this package and the version to update to is unknown. Update it from the updates list, or request a specific version.": "{0} 未更新：此软件包已跳过主版本更新，且无法确定要更新到的版本。请从更新列表中更新，或指定要更新的版本。",
   "{0} was not updated to {1}: {2} cannot install that exact version right now. Reload the updates list.": "{0} 未更新到 {1}：{2} 目前无法安装该确切版本。请重新加载更新列表。",
-  "{0} was not updated to {1}: major updates are skipped for this package. Reload the updates list to see an update within the installed major version, or turn off \"Skip major updates\" to install it.": "{0} 未更新到 {1}：此软件包已跳过主版本更新。请重新加载更新列表，以查看已安装主版本内的更新；或关闭“忽略主版本更新”以安装该版本。"
+  "{0} was not updated to {1}: major updates are skipped for this package. Reload the updates list to see an update within the installed major version, or turn off \"Skip major updates\" to install it.": "{0} 未更新到 {1}：此软件包已跳过主版本更新。请重新加载更新列表，以查看已安装主版本内的更新；或关闭“忽略主版本更新”以安装该版本。",
+  "KJLLin Toolbox cloud": "KJLLin Toolbox 云端配置",
+  "KJLLin Toolbox cloud configuration": "KJLLin Toolbox 云端配置",
+  "Pull the latest catalogue, sections and owner apps from the cloud": "从云端拉取最新的目录、分区与自有应用配置",
+  "Update the cloud configuration now": "立即更新云端配置",
+  "Fetching the cloud configuration…": "正在拉取云端配置…",
+  "Cloud configuration updated": "云端配置已更新",
+  "No source answered; the cached copy is still in use": "所有源均无响应，仍在沿用本地缓存",
+  "Update failed: {0}": "更新失败：{0}"
 }

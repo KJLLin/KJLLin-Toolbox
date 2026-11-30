@@ -3101,5 +3101,13 @@
   "Hardware ID": "Hardware ID",
   "Windows Update ID": "Windows Update ID",
   "{0} (revision {1})": "{0} (revision {1})",
-  "More information": "More information"
+  "More information": "More information",
+  "KJLLin Toolbox cloud": "KJLLin Toolbox cloud",
+  "KJLLin Toolbox cloud configuration": "KJLLin Toolbox cloud configuration",
+  "Pull the latest catalogue, sections and owner apps from the cloud": "Pull the latest catalogue, sections and owner apps from the cloud",
+  "Update the cloud configuration now": "Update the cloud configuration now",
+  "Fetching the cloud configuration…": "Fetching the cloud configuration…",
+  "Cloud configuration updated": "Cloud configuration updated",
+  "No source answered; the cached copy is still in use": "No source answered; the cached copy is still in use",
+  "Update failed: {0}": "Update failed: {0}"
 }

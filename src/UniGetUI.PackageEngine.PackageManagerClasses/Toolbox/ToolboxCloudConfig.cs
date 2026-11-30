@@ -122,7 +122,6 @@ namespace UniGetUI.PackageEngine.Toolbox
         private static readonly SemaphoreSlim Gate = new(1, 1);
         private static ToolboxConfig? _current;
         private static DateTime _loadedAt = DateTime.MinValue;
-        private static DateTime? _lastSyncUtc;
         private static bool _lastFetchOk;
         private static HashSet<string>? _dismissed;
 
@@ -166,35 +165,6 @@ namespace UniGetUI.PackageEngine.Toolbox
         };
 
         public static ToolboxConfig? Current => _current;
-
-        /// <summary>
-        /// When the config cache was last written, i.e. the last time the cloud answered.
-        /// Falls back to the cache file's timestamp so a fresh process still shows a date.
-        /// </summary>
-        public static DateTime? LastSyncUtc
-        {
-            get
-            {
-                if (_lastSyncUtc is not null)
-                {
-                    return _lastSyncUtc;
-                }
-
-                try
-                {
-                    if (File.Exists(CacheFile))
-                    {
-                        return File.GetLastWriteTimeUtc(CacheFile);
-                    }
-                }
-                catch (Exception e)
-                {
-                    Logger.Warn($"Toolbox cloud config cache timestamp is unreadable: {e.Message}");
-                }
-
-                return null;
-            }
-        }
 
         /// <summary>
         /// Synchronous snapshot for call paths that cannot await (command-line building,
@@ -266,7 +236,6 @@ namespace UniGetUI.PackageEngine.Toolbox
                 {
                     _current = fetched;
                     _loadedAt = DateTime.UtcNow;
-                    _lastSyncUtc = DateTime.UtcNow;
                     WriteCache(fetched);
                 }
                 else if (_current is null)
