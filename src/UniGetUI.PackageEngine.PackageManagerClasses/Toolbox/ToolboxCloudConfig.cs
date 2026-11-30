@@ -122,6 +122,8 @@ namespace UniGetUI.PackageEngine.Toolbox
         private static readonly SemaphoreSlim Gate = new(1, 1);
         private static ToolboxConfig? _current;
         private static DateTime _loadedAt = DateTime.MinValue;
+        private static DateTime? _lastSyncUtc;
+        private static bool _lastFetchOk;
         private static HashSet<string>? _dismissed;
 
         public static string DataDirectory => Path.Join(
@@ -164,6 +166,35 @@ namespace UniGetUI.PackageEngine.Toolbox
         };
 
         public static ToolboxConfig? Current => _current;
+
+        /// <summary>
+        /// When the config cache was last written, i.e. the last time the cloud answered.
+        /// Falls back to the cache file's timestamp so a fresh process still shows a date.
+        /// </summary>
+        public static DateTime? LastSyncUtc
+        {
+            get
+            {
+                if (_lastSyncUtc is not null)
+                {
+                    return _lastSyncUtc;
+                }
+
+                try
+                {
+                    if (File.Exists(CacheFile))
+                    {
+                        return File.GetLastWriteTimeUtc(CacheFile);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Logger.Warn($"Toolbox cloud config cache timestamp is unreadable: {e.Message}");
+                }
+
+                return null;
+            }
+        }
 
         /// <summary>
         /// Synchronous snapshot for call paths that cannot await (command-line building,
@@ -235,6 +266,7 @@ namespace UniGetUI.PackageEngine.Toolbox
                 {
                     _current = fetched;
                     _loadedAt = DateTime.UtcNow;
+                    _lastSyncUtc = DateTime.UtcNow;
                     WriteCache(fetched);
                 }
                 else if (_current is null)
@@ -248,6 +280,24 @@ namespace UniGetUI.PackageEngine.Toolbox
             {
                 Gate.Release();
             }
+        }
+
+        /// <summary>
+        /// Fetches the config regardless of the refresh interval and reports whether a source
+        /// actually answered. This is what the "update now" button in Settings calls, so the
+        /// result has to be honest: a silent fall back to the cached copy counts as a failure.
+        /// </summary>
+        public static async Task<bool> RefreshNowAsync(CancellationToken ct = default)
+        {
+            Logger.Info("[TOOLBOX] cloud refresh manual requested");
+            _lastFetchOk = false;
+
+            ToolboxConfig config = await GetAsync(force: true, ct: ct).ConfigureAwait(false);
+
+            Logger.Info(
+                $"[TOOLBOX] cloud refresh manual result ok={_lastFetchOk} schema={config.Schema} " +
+                $"curated={config.Curated.Length} owned={config.OwnedApps.Length} sections={config.Sections.Length}");
+            return _lastFetchOk;
         }
 
         /// <summary>
@@ -326,6 +376,7 @@ namespace UniGetUI.PackageEngine.Toolbox
                         continue;
                     }
 
+                    _lastFetchOk = true;
                     Logger.Info($"Toolbox cloud config loaded from {source}");
                     return config;
                 }

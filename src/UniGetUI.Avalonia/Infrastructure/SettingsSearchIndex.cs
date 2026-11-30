@@ -52,6 +52,10 @@ public static class SettingsSearchIndex
         new("Reset UniGetUI", ["reset", "factory reset", "reset settings"], typeof(General), "ResetSettingsCard"),
         new("General preferences", ["general"], typeof(General), null),
 
+        // ── KJLLin Toolbox cloud ─────────────────────────────────────────────
+        new("Update the cloud configuration now", ["cloud", "config", "configuration", "catalogue", "catalog", "refresh", "sync"], typeof(ToolboxCloud), "RefreshCloudConfigCard"),
+        new("KJLLin Toolbox cloud configuration", ["cloud", "toolbox", "config"], typeof(ToolboxCloud), null),
+
         // ── User interface ───────────────────────────────────────────────────
         new("Application theme:", ["appearance", "theme", "dark", "light", "mica"], typeof(Interface_P), "ThemeSelector"),
         new("UniGetUI startup page:", ["startup page", "default page", "home page", "landing page"], typeof(Interface_P), "StartupPageSelector"),
@@ -318,6 +322,7 @@ public static class SettingsSearchIndex
     private static string PageTitle(Type pageType) => CoreTools.Translate(pageType.Name switch
     {
         nameof(General) => "General preferences",
+        nameof(ToolboxCloud) => "KJLLin Toolbox cloud",
         nameof(Interface_P) => "User interface preferences",
         nameof(Notifications) => "Notification preferences",
         nameof(Updates) => "Package update preferences",

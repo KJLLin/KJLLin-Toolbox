@@ -21,6 +21,16 @@
 
             <Border Height="16"/>
 
+            <!-- ── KJLLin Toolbox cloud ───────────────────────────────── -->
+            <settings:SettingsPageButton x:Name="ToolboxCloudButton"
+                CornerRadius="8"
+                Icon="Update"
+                Text="{t:Translate Text='KJLLin Toolbox cloud configuration'}"
+                UnderText="{t:Translate Text='Where the catalogue, sections and owner apps come from, and a button to pull the latest copy right now'}"
+                Command="{Binding NavigateToToolboxCloudCommand}"/>
+
+            <Border Height="16"/>
+
             <!-- ── Interface + Notifications ──────────────────────────── -->
             <settings:SettingsPageButton CornerRadius="8,8,0,0"
                 Icon="Interactive"

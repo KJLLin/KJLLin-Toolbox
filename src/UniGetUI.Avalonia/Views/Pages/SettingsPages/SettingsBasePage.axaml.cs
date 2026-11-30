@@ -140,6 +140,7 @@ public partial class SettingsBasePage : UserControl, IInnerNavigationPage, IEnte
             return extension.CreateSettingsPage();
         if (t == typeof(Notifications)) return new Notifications();
         if (t == typeof(Updates)) return new Updates();
+        if (t == typeof(ToolboxCloud)) return new ToolboxCloud();
         if (t == typeof(Scheduler)) return new Scheduler();
         if (t == typeof(Operations)) return new Operations();
         if (t == typeof(Administrator)) return new Administrator();

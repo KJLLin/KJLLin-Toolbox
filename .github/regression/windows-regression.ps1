@@ -268,4 +268,43 @@ Start-Sleep -Seconds 10
 Move-Away
 Save-Shot "09-own-app-details"
 
+# 8. Settings, reached through the sidebar like a user would
+Invoke-ByName $handle "Settings" | Out-Null
+Start-Sleep -Seconds 3
+Move-Away
+Save-Shot "10-settings-home"
+
+# 9. the cloud configuration page and the manual refresh button it exists for
+Invoke-ByName $handle "KJLLin Toolbox cloud configuration" | Out-Null
+Start-Sleep -Seconds 3
+Move-Away
+Save-Shot "11-settings-cloud-config"
+
+Invoke-ByName $handle "Update the cloud configuration now" | Out-Null
+$manualRefresh = Wait-ForLog "cloud refresh manual result" 60
+Start-Sleep -Seconds 2
+Move-Away
+Save-Shot "12-settings-cloud-refresh"
+
+# 10. the remaining package list pages, one shot each
+Invoke-ByName $handle "Software Updates" | Out-Null
+Start-Sleep -Seconds 8
+Move-Away
+Save-Shot "13-page-updates"
+
+Invoke-ByName $handle "Installed Packages" | Out-Null
+Start-Sleep -Seconds 8
+Move-Away
+Save-Shot "14-page-installed"
+
+Invoke-ByName $handle "Package Bundles" | Out-Null
+Start-Sleep -Seconds 3
+Move-Away
+Save-Shot "15-page-bundles"
+
+Invoke-ByName $handle "Discover Packages" | Out-Null
+Start-Sleep -Seconds 4
+
+if (-not $manualRefresh) { throw "the manual cloud refresh never reported a result" }
+
 Write-Output "SCRIPT-DONE"

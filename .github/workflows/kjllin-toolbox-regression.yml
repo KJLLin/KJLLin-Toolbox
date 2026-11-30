@@ -106,6 +106,10 @@ jobs:
           Check "notice" ($log -match "\[TOOLBOX\] notice id=welcome-v1") "cloud banner raised"
           Check "cli-helper" (-not ($log -match "Native WinGet helper \(COM Api\)")) "winget runs through the CLI helper"
 
+          # cloud configuration page
+          Check "cloud-refresh-requested" ($log -match "cloud refresh manual requested") "the settings button asked for a refresh"
+          Check "cloud-refresh-result" ($log -match "cloud refresh manual result ok=True") "a source answered the manual refresh"
+
           # search scope
           Check "search-owned" ($log -match "\[TOOLBOX\] search query=hpcl matches=1 scope=curated") "own app is the only hpcl hit"
           Check "search-chrome" ($log -match "\[TOOLBOX\] search query=chrome matches=1 scope=curated") "curated package found"
@@ -117,7 +121,7 @@ jobs:
 
           # screenshots
           $shots = Get-ChildItem (Join-Path $out "shots") -Filter *.png -ErrorAction SilentlyContinue
-          Check "shots" ($shots.Count -ge 9) "$($shots.Count) screenshots captured"
+          Check "shots" ($shots.Count -ge 15) "$($shots.Count) screenshots captured"
           foreach ($shot in $shots) {
             Check "shot-$($shot.BaseName)" ($shot.Length -gt 15000) "$($shot.Length) bytes"
           }
