@@ -123,23 +123,48 @@ function Browse {
 }
 
 # Each section button publishes its caption as its automation name, so UI Automation can
-# press it directly; pixel clicking only remains a fallback for when that is unavailable.
-function Invoke-ByName([IntPtr]$handle, [string]$name) {
+# press it directly. The sidebar and the settings tiles are ListBoxItems and border tiles
+# that expose no Invoke pattern, so those fall back to clicking the element's own bounding
+# rectangle — measured from the live UI rather than guessed, so the coordinates follow the
+# window size.
+function Find-VisibleElement([IntPtr]$handle, [string]$name) {
     try {
         Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
         $win = [System.Windows.Automation.AutomationElement]::FromHandle($handle)
         $cond = New-Object System.Windows.Automation.PropertyCondition(
             [System.Windows.Automation.AutomationElement]::NameProperty, $name)
-        $el = $win.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond)
-        if (-not $el) {
-            Write-Host "UIA-MISS $name"
-            return $false
+        $elements = $win.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)
+        foreach ($element in $elements) {
+            $rect = $element.Current.BoundingRectangle
+            if (-not $element.Current.IsOffscreen -and $rect.Width -gt 1 -and $rect.Height -gt 1) {
+                return $element
+            }
         }
+    } catch {
+        Write-Host "UIA-SEARCH-FAIL $name $($_.Exception.Message)"
+    }
+    return $null
+}
+
+function Invoke-ByName([IntPtr]$handle, [string]$name) {
+    $el = Find-VisibleElement $handle $name
+    if (-not $el) {
+        Write-Host "UIA-MISS $name"
+        return $false
+    }
+
+    try {
         $pattern = $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
         $pattern.Invoke()
         Write-Host "UIA-INVOKE $name"
         return $true
     } catch {
+        $rect = $el.Current.BoundingRectangle
+        if ($rect.Width -gt 1 -and $rect.Height -gt 1) {
+            [Win]::Click([int](($rect.Left + $rect.Right) / 2), [int](($rect.Top + $rect.Bottom) / 2))
+            Write-Host ("UIA-TAP {0} at {1},{2} {3}x{4}" -f $name, [int]$rect.Left, [int]$rect.Top, [int]$rect.Width, [int]$rect.Height)
+            return $true
+        }
         Write-Host "UIA-FAIL $name $($_.Exception.Message)"
         return $false
     }
@@ -268,32 +293,47 @@ Start-Sleep -Seconds 10
 Move-Away
 Save-Shot "09-own-app-details"
 
-# 8. Settings, reached through the sidebar like a user would
-Invoke-ByName $handle "Settings" | Out-Null
-Start-Sleep -Seconds 3
+# 8. Settings, reached through the sidebar like a user would. The sidebar item is a
+# ListBoxItem, so the tap happens on its bounding rectangle; the home page is only
+# considered open once one of its tiles is actually on screen.
+$settingsReady = $false
+for ($attempt = 0; $attempt -lt 3 -and -not $settingsReady; $attempt++) {
+    Invoke-ByName $handle "Settings" | Out-Null
+    Start-Sleep -Seconds 3
+    $settingsReady = $null -ne (Find-VisibleElement $handle "General preferences")
+}
+Write-Output "SETTINGS-READY $settingsReady"
 Move-Away
 Save-Shot "10-settings-home"
 
 # 9. the cloud configuration page and the manual refresh button it exists for
-Invoke-ByName $handle "KJLLin Toolbox cloud configuration" | Out-Null
-Start-Sleep -Seconds 3
+$cloudPageReady = $false
+for ($attempt = 0; $attempt -lt 3 -and -not $cloudPageReady; $attempt++) {
+    Invoke-ByName $handle "KJLLin Toolbox cloud configuration" | Out-Null
+    Start-Sleep -Seconds 3
+    $cloudPageReady = $null -ne (Find-VisibleElement $handle "Update the cloud configuration now")
+}
+Write-Output "CLOUD-PAGE-READY $cloudPageReady"
 Move-Away
 Save-Shot "11-settings-cloud-config"
 
-Invoke-ByName $handle "Update the cloud configuration now" | Out-Null
-$manualRefresh = Wait-ForLog "cloud refresh manual result" 60
+$manualRefresh = $false
+if ($cloudPageReady) {
+    $manualRefresh = Invoke-ByName $handle "Update the cloud configuration now"
+    if ($manualRefresh) { $manualRefresh = Wait-ForLog "cloud refresh manual result" 60 }
+}
 Start-Sleep -Seconds 2
 Move-Away
 Save-Shot "12-settings-cloud-refresh"
 
 # 10. the remaining package list pages, one shot each
 Invoke-ByName $handle "Software Updates" | Out-Null
-Start-Sleep -Seconds 8
+Start-Sleep -Seconds 10
 Move-Away
 Save-Shot "13-page-updates"
 
 Invoke-ByName $handle "Installed Packages" | Out-Null
-Start-Sleep -Seconds 8
+Start-Sleep -Seconds 10
 Move-Away
 Save-Shot "14-page-installed"
 

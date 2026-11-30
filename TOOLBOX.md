@@ -23,6 +23,8 @@
 
 客户端启动后按镜像顺序拉 `toolbox-config.json`（默认 Gitee raw → ghfast → GitHub raw），成功则缓存到 `%LOCALAPPDATA%\KJLLin Toolbox\cloud-config.json`，之后按 `refreshHours`（默认 6 小时）刷新，拉不到就用缓存，缓存也没有才用内置默认值。
 
+设置里有一页「KJLLin Toolbox cloud configuration」（设置首页第二张卡，设置搜索里搜 `cloud` / `config` 也能到）：它显示上次同步时间、当前镜像顺序和缓存路径，并提供「Update now」按钮，点击即跳过 `refreshHours` 立刻拉一次，成功与否都会写进客户端日志（`[TOOLBOX] cloud refresh manual requested` / `... result ok=True|False`），回归脚本据此断言。改了云端配置又不想等定时刷新时，用这个按钮就够了。
+
 | 字段 | 作用 |
 |---|---|
 | `curated` | 精选 winget 包 ID 列表，覆盖客户端内置的 14 项，数组顺序即浏览顺序 |
