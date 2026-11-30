@@ -57,6 +57,7 @@ namespace UniGetUI.Core.Language
                 Formatter = CreateFormatter(Locale);
 
                 SelectedLocale = Locale;
+                ApplyNumberAndDateCulture(Locale);
                 Logger.Info("Loaded language locale: " + Locale);
             }
             catch (Exception ex)
@@ -69,6 +70,25 @@ namespace UniGetUI.Core.Language
                 MainLangDict = LoadLanguageFile(Locale);
                 Formatter = CreateFormatter(Locale);
                 SelectedLocale = Locale;
+            }
+        }
+
+        /// <summary>
+        /// Keeps dates and numbers in the same language as the interface. Without this the
+        /// strings are translated but a Chinese UI still prints "11/30/2026 7:14:46 AM".
+        /// </summary>
+        private static void ApplyNumberAndDateCulture(string locale)
+        {
+            string name = locale.Replace('_', '-');
+            try
+            {
+                CultureInfo culture = CultureInfo.GetCultureInfo(name);
+                CultureInfo.DefaultThreadCurrentCulture = culture;
+                CultureInfo.CurrentCulture = culture;
+            }
+            catch (CultureNotFoundException)
+            {
+                Logger.Warn($"Culture \"{name}\" is not available, keeping the system culture for dates and numbers");
             }
         }
 
