@@ -3109,5 +3109,6 @@
   "Fetching the cloud configuration…": "Fetching the cloud configuration…",
   "Cloud configuration updated": "Cloud configuration updated",
   "No source answered; the cached copy is still in use": "No source answered; the cached copy is still in use",
-  "Update failed: {0}": "Update failed: {0}"
+  "Update failed: {0}": "Update failed: {0}",
+  "All": "All"
 }

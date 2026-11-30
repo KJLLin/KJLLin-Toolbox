@@ -87,6 +87,15 @@ function Move-Away {
     [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($screen.Right - 4), ($screen.Bottom - 4)
 }
 
+# The list pages open their filter flyout over the first columns, which hides part of the
+# table in the shot. Escape closes it without changing the selection.
+function Collapse-Flyouts {
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+    Start-Sleep -Milliseconds 250
+    [System.Windows.Forms.SendKeys]::SendWait("{ESC}")
+    Start-Sleep -Milliseconds 250
+}
+
 function Click-Rel($x, $y, [switch]$Double) {
     $rect = Get-ClientRect
     if (-not $rect) { throw "window gone before clicking $x,$y" }
@@ -113,6 +122,7 @@ function Search([string]$query, [int]$wait) {
     Start-Sleep -Milliseconds 500
     [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
     Start-Sleep -Seconds $wait
+    Collapse-Flyouts
     Move-Away
     Start-Sleep -Milliseconds 500
 }
@@ -279,6 +289,7 @@ if (-not $localeReady) { throw "the client did not load the Chinese UI" }
 $firstLoad = Wait-ForLog "\[TOOLBOX\] catalogue curated=" 150
 Start-Sleep -Seconds 3
 Move-Away
+Collapse-Flyouts
 Save-Shot "01-home-first-load"
 if (-not $firstLoad) { throw "the catalogue never finished loading" }
 
@@ -299,28 +310,33 @@ Browse
 $cached = Wait-ForLog "\[TOOLBOX\] catalogue cache hit" 45
 Start-Sleep -Seconds 3
 Move-Away
+Collapse-Flyouts
 Save-Shot "05-home-from-cache"
 
 # 6. cloud sections
 Click-Section "游戏" 702
 Start-Sleep -Seconds 2
 Move-Away
+Collapse-Flyouts
 Save-Shot "06-section-games"
 
 Click-Section "必备工具" 482
 Start-Sleep -Seconds 2
 Move-Away
+Collapse-Flyouts
 Save-Shot "07-section-essentials"
 
 Click-Section "全部" 409
 Start-Sleep -Seconds 2
 Move-Away
+Collapse-Flyouts
 Save-Shot "08-section-all"
 
 # 7. details of the first row, which is the own app (it sorts first)
 Click-Rel 500 225 -Double
 Start-Sleep -Seconds 10
 Move-Away
+Collapse-Flyouts
 Save-Shot "09-own-app-details"
 
 # 8. Settings, reached through the sidebar like a user would. The sidebar item is a
@@ -364,16 +380,19 @@ Save-Shot "12-settings-cloud-refresh"
 Invoke-ByName $handle "软件更新" | Out-Null
 Start-Sleep -Seconds 10
 Move-Away
+Collapse-Flyouts
 Save-Shot "13-page-updates"
 
 Invoke-ByName $handle "已安装软件包" | Out-Null
 Start-Sleep -Seconds 10
 Move-Away
+Collapse-Flyouts
 Save-Shot "14-page-installed"
 
 Invoke-ByName $handle "软件包合集" | Out-Null
 Start-Sleep -Seconds 3
 Move-Away
+Collapse-Flyouts
 Save-Shot "15-page-bundles"
 
 Invoke-ByName $handle "发现软件包" | Out-Null
