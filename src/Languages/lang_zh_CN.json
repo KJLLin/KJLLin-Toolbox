@@ -2687,5 +2687,6 @@
   "Cloud configuration updated": "云端配置已更新",
   "No source answered; the cached copy is still in use": "所有源均无响应，仍在沿用本地缓存",
   "Update failed: {0}": "更新失败：{0}",
-  "All": "全部"
+  "All": "全部",
+  "Drivers": "驱动"
 }

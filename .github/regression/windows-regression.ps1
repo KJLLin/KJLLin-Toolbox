@@ -300,6 +300,15 @@ New-Item -ItemType Directory -Path $configurationDirectory -Force | Out-Null
     (Join-Path $configurationDirectory "PreferredLanguage"), "zh_CN")
 Write-Output "LOCALE-SET zh_CN"
 
+# The extension pages (Git repositories, agent skills, drivers, the package catalogue)
+# only appear in the sidebar once their settings flag exists, so enable them up front.
+foreach ($flag in @("EnableGitRepositories", "EnableAgentSkills", "EnableDrivers",
+                    "EnableSoftwareCatalog", "EnableCatalogEditor")) {
+    $path = Join-Path $configurationDirectory $flag
+    if (-not (Test-Path $path)) { New-Item -ItemType File -Path $path -Force | Out-Null }
+}
+Write-Output "EXTENSIONS-ENABLED"
+
 $proc = Start-Process -FilePath $Exe -PassThru
 Write-Output "CLIENT-PID $($proc.Id)"
 
@@ -441,6 +450,75 @@ Save-Shot "15-page-bundles"
 
 Invoke-ByName $handle "发现软件包" | Out-Null
 Start-Sleep -Seconds 4
+
+# 11. the More menu and the diagnostic pages behind it: what a user opens when a
+# package will not install.
+Invoke-ByName $handle "更多" | Out-Null
+Start-Sleep -Seconds 2
+Save-Shot "16-more-menu"
+
+$moreMenuReady = $null -ne (Find-VisibleElement $handle "操作历史")
+Write-Output "MORE-MENU $moreMenuReady"
+
+if ($moreMenuReady) {
+    Invoke-ByName $handle "操作历史" | Out-Null
+    Start-Sleep -Seconds 4
+    Move-Away
+    Save-Shot "17-page-operation-history"
+
+    foreach ($page in @(
+        @("软件包管理器日志", "18-page-manager-log"),
+        @("KJLLin Toolbox 日志", "19-page-own-log"))) {
+        Invoke-ByName $handle "更多" | Out-Null
+        Start-Sleep -Seconds 2
+        Invoke-ByName $handle $page[0] | Out-Null
+        Start-Sleep -Seconds 4
+        Move-Away
+        Save-Shot $page[1]
+    }
+}
+
+# 12. the extension pages, enabled by the settings flags written before launch
+foreach ($page in @(
+    @("Git 仓库", "20-page-git-repositories"),
+    @("Agent Skills", "21-page-agent-skills"),
+    @("驱动", "22-page-drivers"),
+    @("软件目录", "23-page-catalog"))) {
+    Invoke-ByName $handle $page[0] | Out-Null
+    Start-Sleep -Seconds 5
+    Move-Away
+    Save-Shot $page[1]
+}
+
+# 13. the own app end to end: its details, the install in flight, and the result.
+# This runs before the CLI install below, so the shots show a real download.
+Invoke-ByName $handle "发现软件包" | Out-Null
+Start-Sleep -Seconds 3
+Clear-Search
+Search "hpcl" 10
+Click-Rel 500 225 -Double
+Start-Sleep -Seconds 5
+Move-Away
+Save-Shot "24-hpcl-details"
+
+$detailsReady = $null -ne (Find-VisibleElement $handle "安装")
+Write-Output "HPCL-DETAILS $detailsReady"
+
+# The details sheet is its own window, so the install button is reached by position when
+# the main window's automation tree does not expose it.
+if ($detailsReady) {
+    Invoke-ByName $handle "安装" | Out-Null
+} else {
+    Click-Rel 195 548
+}
+Start-Sleep -Seconds 4
+Save-Shot "25-hpcl-installing"
+
+$guiInstalled = Wait-ForLog "winget accepted the manifest|Installed hpcl|Installed KJLLin.HPCL" 300
+Write-Output "GUI-INSTALL $guiInstalled"
+Start-Sleep -Seconds 4
+Move-Away
+Save-Shot "26-hpcl-installed"
 
 if (-not $manualRefresh) { throw "the manual cloud refresh never reported a result" }
 

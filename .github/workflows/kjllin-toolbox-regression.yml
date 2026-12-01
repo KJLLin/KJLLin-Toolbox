@@ -131,7 +131,7 @@ jobs:
 
           # screenshots
           $shots = Get-ChildItem (Join-Path $out "shots") -Filter *.png -ErrorAction SilentlyContinue
-          Check "shots" ($shots.Count -ge 15) "$($shots.Count) screenshots captured"
+          Check "shots" ($shots.Count -ge 26) "$($shots.Count) screenshots captured"
           foreach ($shot in $shots) {
             Check "shot-$($shot.BaseName)" ($shot.Length -gt 15000) "$($shot.Length) bytes"
           }
@@ -144,7 +144,7 @@ jobs:
           $state = Join-Path $env:LOCALAPPDATA "KJLLin Toolbox\owned-apps.json"
           if (Test-Path $state) {
             $json = Get-Content $state -Raw | ConvertFrom-Json
-            Check "state" ($json.hpcl -eq "3.17.0") "hpcl=$($json.hpcl)"
+            Check "state" ($json.hpcl -eq "3.17.1") "hpcl=$($json.hpcl)"
           } else { Check "state" $false "missing $state" }
 
           if ($fail.Count -gt 0) { throw "regression failed: $($fail -join ', ')" }
