@@ -290,6 +290,65 @@ namespace UniGetUI.PackageEngine.Toolbox
             }
         }
 
+        /// <summary>
+        /// Writes a PowerShell installer for this app and returns its path.
+        ///
+        /// WinGet 1.11 dropped `install --manifest`, so the in-app install button cannot
+        /// lean on it any more. The script does what the manifest used to do: fetch the
+        /// pinned URL, verify the sha256, drop the binary where WinGet's portable layout
+        /// expects it, and recreate the start menu shortcut.
+        /// </summary>
+        public static string WritePortableInstallScript(ToolboxOwnedAppConfig app)
+        {
+            string url = ToolboxCloudConfig.ResolveInstallerUrl(app.InstallerUrl);
+            string packagesRoot = Path.Join(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Microsoft", "WinGet", "Packages");
+            string destinationDirectory = Path.Join(packagesRoot, $"{app.Identifier}_{app.Version}");
+            string executableName = (app.CommandAlias ?? app.ShortcutName ?? app.Key ?? "app") + ".exe";
+            string destination = Path.Join(destinationDirectory, executableName);
+            string shortcutName = app.ShortcutName ?? app.CommandAlias ?? app.Key ?? "app";
+            string expected = (app.Sha256 ?? "").ToLowerInvariant();
+
+            string script = string.Join("\n", new[]
+            {
+                "$ErrorActionPreference = 'Stop'",
+                "$ProgressPreference = 'SilentlyContinue'",
+                $"$url = '{url}'",
+                $"$dest = '{destination}'",
+                $"Write-Host \"Downloading {app.Key} {app.Version} from $url\"",
+                "New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null",
+                "$tmp = \"$dest.download\"",
+                "Invoke-WebRequest -Uri $url -OutFile $tmp -UseBasicParsing",
+                "$hash = (Get-FileHash $tmp -Algorithm SHA256).Hash.ToLowerInvariant()",
+                $"if ($hash -ne '{expected}') {{",
+                "    Remove-Item $tmp -Force",
+                "    Write-Error \"sha256 mismatch: $hash\"",
+                "    exit 1",
+                "}",
+                "Move-Item $tmp $dest -Force",
+                $"Write-Host \"Installed {app.Key} {app.Version} into {destinationDirectory}\"",
+                "$startMenu = Join-Path $env:APPDATA 'Microsoft\\Windows\\Start Menu\\Programs'",
+                $"$lnk = Join-Path $startMenu '{shortcutName}.lnk'",
+                "try {",
+                "    $shell = New-Object -ComObject WScript.Shell",
+                "    $shortcut = $shell.CreateShortcut($lnk)",
+                "    $shortcut.TargetPath = $dest",
+                "    $shortcut.WorkingDirectory = Split-Path $dest",
+                "    $shortcut.Save()",
+                "    Write-Host \"Shortcut created: $lnk\"",
+                "} catch { Write-Host \"Could not create the shortcut: $($_.Exception.Message)\" }",
+                "exit 0",
+                "",
+            });
+
+            Directory.CreateDirectory(ToolboxCloudConfig.DataDirectory);
+            string path = Path.Join(ToolboxCloudConfig.DataDirectory, $"install-{app.Key}.ps1");
+            File.WriteAllText(path, script, new UTF8Encoding(true));
+            Logger.Info($"Portable install script written to {path}");
+            return path;
+        }
+
         private static string ManifestDirectory(ToolboxOwnedAppConfig app) => Path.Join(
             ToolboxCloudConfig.DataDirectory,
             "manifests",

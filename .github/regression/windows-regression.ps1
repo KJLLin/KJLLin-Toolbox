@@ -215,8 +215,7 @@ function Find-VisibleElement([IntPtr]$handle, [string]$name) {
     return $null
 }
 
-function Invoke-ByName([IntPtr]$handle, [string]$name) {
-    $el = Find-VisibleElement $handle $name
+function Invoke-ByName([IntPtr]$handle, [string]$name) {    $el = Find-VisibleElement $handle $name
     if (-not $el) {
         Write-Host "UIA-MISS $name"
         return $false
@@ -232,6 +231,61 @@ function Invoke-ByName([IntPtr]$handle, [string]$name) {
         if ($rect.Width -gt 1 -and $rect.Height -gt 1) {
             [Win]::Click([int](($rect.Left + $rect.Right) / 2), [int](($rect.Top + $rect.Bottom) / 2))
             Write-Host ("UIA-TAP {0} at {1},{2} {3}x{4}" -f $name, [int]$rect.Left, [int]$rect.Top, [int]$rect.Width, [int]$rect.Height)
+            return $true
+        }
+        Write-Host "UIA-FAIL $name $($_.Exception.Message)"
+        return $false
+    }
+}
+
+# Menus and flyouts are separate top-level windows, so they are not reachable from the
+# main window's automation tree; these look from the desktop root instead.
+function Find-VisibleElementGlobal([string]$name) {
+    try {
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+        $cond = New-Object System.Windows.Automation.PropertyCondition(
+            [System.Windows.Automation.AutomationElement]::NameProperty, $name)
+        $elements = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
+            [System.Windows.Automation.TreeScope]::Descendants, $cond)
+
+        $firstVisible = $null
+        foreach ($element in $elements) {
+            $rect = $element.Current.BoundingRectangle
+            if ($element.Current.IsOffscreen -or $rect.Width -lt 1 -or $rect.Height -lt 1) {
+                continue
+            }
+            if ($null -eq $firstVisible) {
+                $firstVisible = $element
+            }
+            try {
+                $element.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern) | Out-Null
+                return $element
+            } catch {
+            }
+        }
+        return $firstVisible
+    } catch {
+        Write-Host "UIA-GLOBAL-FAIL $name $($_.Exception.Message)"
+    }
+    return $null
+}
+
+function Invoke-Global([string]$name) {
+    $el = Find-VisibleElementGlobal $name
+    if (-not $el) {
+        Write-Host "UIA-MISS $name"
+        return $false
+    }
+
+    try {
+        $el.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Write-Host "UIA-INVOKE $name"
+        return $true
+    } catch {
+        $rect = $el.Current.BoundingRectangle
+        if ($rect.Width -gt 1 -and $rect.Height -gt 1) {
+            [Win]::Click([int](($rect.Left + $rect.Right) / 2), [int](($rect.Top + $rect.Bottom) / 2))
+            Write-Host ("UIA-TAP {0} at {1},{2}" -f $name, [int]$rect.Left, [int]$rect.Top)
             return $true
         }
         Write-Host "UIA-FAIL $name $($_.Exception.Message)"
@@ -390,7 +444,7 @@ Click-Rel 500 225 -Double
 Start-Sleep -Seconds 10
 Move-Away
 Collapse-Flyouts
-Save-Shot "09-own-app-details"
+Save-Shot "09-package-details"
 
 # 8. Settings, reached through the sidebar like a user would. The sidebar item is a
 # ListBoxItem, so the tap happens on its bounding rectangle; the home page is only
@@ -452,16 +506,17 @@ Invoke-ByName $handle "发现软件包" | Out-Null
 Start-Sleep -Seconds 4
 
 # 11. the More menu and the diagnostic pages behind it: what a user opens when a
-# package will not install.
-Invoke-ByName $handle "更多" | Out-Null
-Start-Sleep -Seconds 2
+# package will not install. The flyout is its own window, so it is looked up from the
+# desktop root instead of the main window's automation tree.
+Click-Rel 30 612
+Start-Sleep -Milliseconds 1500
 Save-Shot "16-more-menu"
 
-$moreMenuReady = $null -ne (Find-VisibleElement $handle "操作历史")
+$moreMenuReady = $null -ne (Find-VisibleElementGlobal "操作历史")
 Write-Output "MORE-MENU $moreMenuReady"
 
 if ($moreMenuReady) {
-    Invoke-ByName $handle "操作历史" | Out-Null
+    Invoke-Global "操作历史"
     Start-Sleep -Seconds 4
     Move-Away
     Save-Shot "17-page-operation-history"
@@ -469,9 +524,9 @@ if ($moreMenuReady) {
     foreach ($page in @(
         @("软件包管理器日志", "18-page-manager-log"),
         @("KJLLin Toolbox 日志", "19-page-own-log"))) {
-        Invoke-ByName $handle "更多" | Out-Null
-        Start-Sleep -Seconds 2
-        Invoke-ByName $handle $page[0] | Out-Null
+        Click-Rel 30 612
+        Start-Sleep -Milliseconds 1500
+        Invoke-Global $page[0]
         Start-Sleep -Seconds 4
         Move-Away
         Save-Shot $page[1]
@@ -514,9 +569,13 @@ if ($detailsReady) {
 Start-Sleep -Seconds 4
 Save-Shot "25-hpcl-installing"
 
-$guiInstalled = Wait-ForLog "winget accepted the manifest|Installed hpcl|Installed KJLLin.HPCL" 300
-Write-Output "GUI-INSTALL $guiInstalled"
-Start-Sleep -Seconds 4
+# The install and the shortcut are done by the client's own downloader, so the arrival
+# of the binary on disk is the honest signal that it finished.
+$hpclExe = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\KJLLin.HPCL_3.17.1\HPCL.exe"
+$installDeadline = (Get-Date).AddSeconds(240)
+while (-not (Test-Path $hpclExe) -and (Get-Date) -lt $installDeadline) { Start-Sleep -Seconds 3 }
+Write-Output "GUI-INSTALL $(Test-Path $hpclExe)"
+Start-Sleep -Seconds 5
 Move-Away
 Save-Shot "26-hpcl-installed"
 

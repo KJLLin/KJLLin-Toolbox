@@ -17,6 +17,7 @@ using UniGetUI.PackageEngine.PackageClasses;
 using UniGetUI.PackageEngine.PackageLoader;
 using UniGetUI.PackageEngine.Serializable;
 using UniGetUI.PackageEngine.Structs;
+using UniGetUI.PackageEngine.Toolbox;
 using UniGetUI.PackageOperations;
 using BrokerClient = Devolutions.Now.Policy.Client.BrokerClient;
 using BrokerClientErrorKind = Devolutions.Now.Policy.Client.BrokerClientErrorKind;
@@ -358,6 +359,23 @@ namespace UniGetUI.PackageEngine.Operations
                     process.StartInfo.Arguments =
                         $"{CoreData.ElevatorArgs} \"{Package.Manager.Status.ExecutablePath}\" {Package.Manager.Status.ExecutableCallArgs} {string.Join(" ", operationParameters)}".TrimStart();
                 }
+            }
+            else if (WinGetLocalManifest.FindOwned(Package.Id) is { } ownedApp
+                && Role is OperationType.Install or OperationType.Update
+                && WinGetLocalManifest.HasCompleteMetadata(ownedApp))
+            {
+                // WinGet 1.11 dropped `install --manifest`, and its local-manifest policy
+                // needed an elevation prompt anyway. The pinned download does the same job
+                // without either, so the install button goes straight there.
+                process.StartInfo.FileName = "powershell.exe";
+                SetArgumentVector(
+                [
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    WinGetLocalManifest.WritePortableInstallScript(ownedApp),
+                ]);
             }
             else
             {
