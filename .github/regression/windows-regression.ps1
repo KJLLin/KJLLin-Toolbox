@@ -566,7 +566,7 @@ if ($detailsReady) {
 } else {
     Click-Rel 195 548
 }
-Start-Sleep -Seconds 4
+Start-Sleep -Milliseconds 1200
 Save-Shot "25-hpcl-installing"
 
 # The install and the shortcut are done by the client's own downloader, so the arrival
@@ -575,9 +575,17 @@ $hpclExe = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\KJLLin.HPCL_3.
 $installDeadline = (Get-Date).AddSeconds(240)
 while (-not (Test-Path $hpclExe) -and (Get-Date) -lt $installDeadline) { Start-Sleep -Seconds 3 }
 Write-Output "GUI-INSTALL $(Test-Path $hpclExe)"
-Start-Sleep -Seconds 5
+Start-Sleep -Seconds 1
 Move-Away
 Save-Shot "26-hpcl-installed"
+
+# 14. the history page again, now that the install above has left an entry in it
+Click-Rel 30 612
+Start-Sleep -Milliseconds 1200
+Invoke-Global "操作历史"
+Start-Sleep -Seconds 3
+Move-Away
+Save-Shot "17-page-operation-history"
 
 if (-not $manualRefresh) { throw "the manual cloud refresh never reported a result" }
 
